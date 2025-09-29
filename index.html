@@ -2,177 +2,134 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <title>Talkwalker Export Viewer</title>
+  <title>Tabla</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
-    :root { --bg:#f7f7f9; --fg:#222; --card:#fff; --muted:#666; --border:#e5e7eb; }
-    body { margin:0; font-family:system-ui, Arial, sans-serif; background:var(--bg); color:var(--fg); }
-    .wrap { max-width:1200px; margin:24px auto; padding:0 16px; }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,.05); padding:16px; }
-    h1 { font-size:20px; margin:0 0 12px; }
-    .muted { color:var(--muted); font-size:12px; }
-    .toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:12px 0 16px; }
-    .toolbar input[type="search"] { padding:8px 10px; border:1px solid var(--border); border-radius:8px; flex:1 1 280px; }
-    .toolbar button { border:1px solid var(--border); background:#fff; padding:8px 12px; border-radius:8px; cursor:pointer; }
-    .table-wrap { overflow:auto; max-height:72vh; border:1px solid var(--border); border-radius:10px; }
+    :root { --border:#e5e7eb; }
+    body { margin:0; font-family:system-ui, Arial, sans-serif; background:#fff; color:#222; }
+    .table-wrap { overflow:auto; max-height:100vh; }
     table { width:100%; border-collapse:collapse; font-size:14px; }
     th, td { border-bottom:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
     th { background:#fafafa; position:sticky; top:0; z-index:1; }
     img.avatar { width:40px; height:40px; object-fit:cover; border-radius:6px; border:1px solid var(--border); }
-    .color-swatch { display:inline-block; width:16px; height:16px; border-radius:4px; border:1px solid #ddd; vertical-align:middle; margin-right:6px; }
-    .pill { display:inline-block; padding:2px 8px; background:#eef2ff; color:#3730a3; border-radius:999px; font-size:12px; border:1px solid #e0e7ff;}
-    code { background:#f0f0f0; padding:2px 4px; border-radius:4px; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="card">
-      <h1>Talkwalker Export Viewer <span id="meta" class="pill"></span></h1>
-      <div class="muted">Coloca este archivo junto a <code>data.json</code> en tu repositorio (GitHub Pages).</div>
+  <div class="table-wrap" id="wrap">Cargando…</div>
 
-      <div class="toolbar">
-        <input id="q" type="search" placeholder="Buscar…">
-        <button id="btnCsv">Descargar CSV</button>
-      </div>
-
-      <div id="content">Cargando…</div>
-    </div>
-  </div>
+  <!-- OPCIONAL: si no quieres usar data.json, descomenta y pega tu JSON
+  <script id="tw-inline" type="application/json">
+  [ ... PEGA AQUÍ TU JSON ... ]
+  </script>
+  -->
 
   <script>
-    // Des-escapar mínimos (para \u003cbr\u003e)
-    function stripHtml(html) {
+    // Columnas a excluir por nombre exactamente como vienen en column_groups.data_columns[].name
+    const EXCLUDE_HEADERS = new Set([
+      '',                       // la de color (sin nombre)
+      'Autores',
+      'Influencer',
+      'Tipo de fuente',
+      'Total',
+      'Positivo',
+      'Neutral',
+      'Negativo',
+      'Alcance por mención',
+      'Engagement por mención'
+    ]);
+
+    const STRIP_HTML = (html) => {
       if (!html) return '';
-      // convertir <br> en saltos de línea y quitar etiquetas
-      const txt = html.replace(/<br\s*\/?>/gi, '\n');
+      const txt = String(html).replace(/<br\s*\/?>/gi, '\n');
       const div = document.createElement('div');
       div.innerHTML = txt;
-      return div.textContent || div.innerText || '';
-    }
+      return (div.textContent || div.innerText || '').trim();
+    };
 
-    function toCSV(headers, rows) {
-      const esc = v => {
-        if (v === null || v === undefined) return '';
-        const s = String(v);
-        return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
-      };
-      const lines = [];
-      lines.push(headers.map(esc).join(','));
-      for (const r of rows) lines.push(r.map(esc).join(','));
-      return lines.join('\n');
-    }
-
-    async function main() {
-      const res = await fetch('./data.json', { cache: 'no-store' });
-      if (!res.ok) {
-        document.getElementById('content').innerHTML = '<p>No se encontró <code>data.json</code>.</p>';
-        return;
+    async function loadData() {
+      // Intenta data.json
+      try {
+        const res = await fetch('./data.json', { cache: 'no-store' });
+        if (res.ok) return await res.json();
+      } catch (_) {}
+      // Fallback inline (si lo usas)
+      const inline = document.getElementById('tw-inline');
+      if (inline) {
+        const txt = inline.textContent.trim();
+        if (txt) return JSON.parse(txt);
       }
-      const raw = await res.json();
+      throw new Error('No se encontró data.json ni JSON inline.');
+    }
 
-      // Soporta tanto un objeto directo como un array con un objeto (tu caso)
-      const dataset = Array.isArray(raw) ? raw[0] : raw;
+    function buildTable(headersAll, rowsAll) {
+      // Filtrar columnas por encabezado
+      const keepIdx = [];
+      const headers = [];
+      headersAll.forEach((h, i) => {
+        if (!EXCLUDE_HEADERS.has(h)) {
+          keepIdx.push(i);
+          headers.push(h || '');
+        }
+      });
 
-      const groups = dataset.column_groups || [];
-      const headers = groups.flatMap(g => (g.data_columns || []).map(c => c.name ?? ''));
-      const rows = (dataset.rows || []).map(r => r.cells || []);
-
-      // Construye matriz de celdas como texto plano + info para render especial
-      const matrix = rows.map(cells => cells.map((cell, idx) => {
-        const val = (cell && (cell.formatted_value ?? cell.value ?? '')) + '';
-        return { raw: cell, text: stripHtml(val).trim(), idx };
-      }));
-
-      // Render tabla
-      const content = document.getElementById('content');
-      const tableWrap = document.createElement('div');
-      tableWrap.className = 'table-wrap';
+      // Construir tabla
+      const wrap = document.getElementById('wrap');
       const table = document.createElement('table');
       const thead = document.createElement('thead');
       const trh = document.createElement('tr');
       headers.forEach(h => {
         const th = document.createElement('th');
-        th.textContent = h || '';
+        th.textContent = h;
         trh.appendChild(th);
       });
       thead.appendChild(trh);
       table.appendChild(thead);
 
       const tbody = document.createElement('tbody');
+      for (const row of rowsAll) {
+        const tr = document.createElement('tr');
+        keepIdx.forEach(idx => {
+          const td = document.createElement('td');
+          const cell = row[idx] || {};
+          const text = STRIP_HTML((cell.formatted_value ?? cell.value ?? '') + '');
 
-      function renderBody(filter = '') {
-        tbody.innerHTML = '';
-        const f = filter.trim().toLowerCase();
-
-        for (const row of matrix) {
-          // texto combinado para filtrar
-          const rowText = row.map(c => c.text).join(' ').toLowerCase();
-          if (f && !rowText.includes(f)) continue;
-
-          const tr = document.createElement('tr');
-          row.forEach((cell, colIdx) => {
-            const td = document.createElement('td');
-            const header = headers[colIdx]?.toLowerCase().trim();
-
-            // Heurísticas de formato:
-            if (header === 'avatar' && cell.text) {
-              const img = document.createElement('img');
-              img.src = cell.text;
-              img.alt = 'avatar';
-              img.referrerPolicy = 'no-referrer';
-              img.className = 'avatar';
-              td.appendChild(img);
-            } else if (header === '' && /^#?[0-9A-Fa-f]{6}$/.test(cell.text)) {
-              // columna de color sin nombre
-              const sw = document.createElement('span');
-              sw.className = 'color-swatch';
-              sw.style.background = cell.text;
-              td.appendChild(sw);
-              td.appendChild(document.createTextNode(cell.text));
-            } else {
-              td.textContent = cell.text;
-            }
-
-            tr.appendChild(td);
-          });
-          tbody.appendChild(tr);
-        }
+          // Render especial para "Avatar"
+          const headerName = (headersAll[idx] || '').toLowerCase();
+          if (headerName === 'avatar' && text) {
+            const img = document.createElement('img');
+            img.src = text;
+            img.alt = 'avatar';
+            img.referrerPolicy = 'no-referrer';
+            img.className = 'avatar';
+            td.appendChild(img);
+          } else {
+            td.textContent = text;
+          }
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
       }
-
-      renderBody();
       table.appendChild(tbody);
-      tableWrap.appendChild(table);
-      content.innerHTML = '';
-      content.appendChild(tableWrap);
 
-      // Meta
-      document.getElementById('meta').textContent = `${matrix.length} filas • ${headers.length} columnas`;
-
-      // Buscar
-      const q = document.getElementById('q');
-      q.addEventListener('input', () => renderBody(q.value));
-
-      // CSV
-      document.getElementById('btnCsv').addEventListener('click', () => {
-        const filtered = [];
-        const f = q.value.trim().toLowerCase();
-        for (const row of matrix) {
-          const txt = row.map(c => c.text).join(' ').toLowerCase();
-          if (f && !txt.includes(f)) continue;
-          filtered.push(row.map(c => c.text));
-        }
-        const csv = toCSV(headers, filtered.length ? filtered : matrix.map(r => r.map(c => c.text)));
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'talkwalker_export.csv';
-        a.click();
-        URL.revokeObjectURL(url);
-      });
+      wrap.innerHTML = '';
+      wrap.appendChild(table);
     }
 
-    main();
+    (async () => {
+      const raw = await loadData();
+      const dataset = Array.isArray(raw) ? raw[0] : raw;
+
+      // Encabezados desde column_groups → data_columns[].name
+      const groups = dataset.column_groups || [];
+      const headersAll = groups.flatMap(g => (g.data_columns || []).map(c => c.name ?? ''));
+
+      // Filas desde rows[].cells[]
+      const rowsAll = (dataset.rows || []).map(r => r.cells || []);
+
+      buildTable(headersAll, rowsAll);
+    })().catch(err => {
+      document.getElementById('wrap').textContent = err.message || 'Error cargando datos.';
+    });
   </script>
 </body>
 </html>
