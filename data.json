@@ -1,135 +1,91 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <title>Tabla</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <style>
-    :root { --border:#e5e7eb; }
-    body { margin:0; font-family:system-ui, Arial, sans-serif; background:#fff; color:#222; }
-    .table-wrap { overflow:auto; max-height:100vh; }
-    table { width:100%; border-collapse:collapse; font-size:14px; }
-    th, td { border-bottom:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
-    th { background:#fafafa; position:sticky; top:0; z-index:1; }
-    img.avatar { width:40px; height:40px; object-fit:cover; border-radius:6px; border:1px solid var(--border); }
-  </style>
-</head>
-<body>
-  <div class="table-wrap" id="wrap">Cargando…</div>
-
-  <!-- OPCIONAL: si no quieres usar data.json, descomenta y pega tu JSON
-  <script id="tw-inline" type="application/json">
-  [ ... PEGA AQUÍ TU JSON ... ]
-  </script>
-  -->
-
-  <script>
-    // Columnas a excluir por nombre exactamente como vienen en column_groups.data_columns[].name
-    const EXCLUDE_HEADERS = new Set([
-      '',                       // la de color (sin nombre)
-      'Autores',
-      'Influencer',
-      'Tipo de fuente',
-      'Total',
-      'Positivo',
-      'Neutral',
-      'Negativo',
-      'Alcance por mención',
-      'Engagement por mención'
-    ]);
-
-    const STRIP_HTML = (html) => {
-      if (!html) return '';
-      const txt = String(html).replace(/<br\s*\/?>/gi, '\n');
-      const div = document.createElement('div');
-      div.innerHTML = txt;
-      return (div.textContent || div.innerText || '').trim();
-    };
-
-    async function loadData() {
-      // Intenta data.json
-      try {
-        const res = await fetch('./data.json', { cache: 'no-store' });
-        if (res.ok) return await res.json();
-      } catch (_) {}
-      // Fallback inline (si lo usas)
-      const inline = document.getElementById('tw-inline');
-      if (inline) {
-        const txt = inline.textContent.trim();
-        if (txt) return JSON.parse(txt);
+[
+  {
+    "rows": [
+      {
+        "cells": [
+          {"value":"https://scontent-fra5-1.xx.fbcdn.net/v/t51.2885-15/453362917_8115910128538573_8849402259698225684_n.jpg"},
+          {"value":"1877763"},
+          {"value":"21555"}
+        ],
+        "label":"karolcariolaoliva"
+      },
+      {
+        "cells": [
+          {"value":"https://scontent-fra3-1.xx.fbcdn.net/v/t51.82787-15/552061363_18365358850158591_3660100154429629104_n.jpg"},
+          {"value":"1362230"},
+          {"value":"10667"}
+        ],
+        "label":"diego_ibanezc"
+      },
+      {
+        "cells": [
+          {"value":"https://scontent-fra5-2.xx.fbcdn.net/v/t51.82787-15/548935063_18529183504044042_4405634895920658896_n.jpg"},
+          {"value":"704574"},
+          {"value":"1522"}
+        ],
+        "label":"andreslongton"
+      },
+      {
+        "cells": [
+          {"value":"https://scontent-fra5-1.xx.fbcdn.net/v/t51.82787-15/548955373_18531975853053253_7005863213845386500_n.jpg"},
+          {"value":"549903"},
+          {"value":"5730"}
+        ],
+        "label":"camilaflores_o"
+      },
+      {
+        "cells": [
+          {"value":"https://scontent-fra3-1.xx.fbcdn.net/v/t51.2885-15/461112340_495347926595833_7225889837166690411_n.jpg"},
+          {"value":"513085"},
+          {"value":"1779"}
+        ],
+        "label":"caromarzan"
+      },
+      {
+        "cells": [
+          {"value":"https://scontent-fra5-1.xx.fbcdn.net/v/t51.82787-15/550208984_18430309198099258_7734985856474249682_n.jpg"},
+          {"value":"352127"},
+          {"value":"674"}
+        ],
+        "label":"pepahoffmann"
+      },
+      {
+        "cells": [
+          {"value":"https://scontent-fra5-2.xx.fbcdn.net/v/t51.82787-15/547842167_18287177356283433_9006523761503900279_n.jpg"},
+          {"value":"110550"},
+          {"value":"721"}
+        ],
+        "label":"jazmin_aguilar.ortiz"
+      },
+      {
+        "cells": [
+          {"value":"https://scontent-fra5-2.xx.fbcdn.net/v/t51.82787-15/535289907_18198992347311377_2661937987652278852_n.jpg"},
+          {"value":"74418"},
+          {"value":"7395"}
+        ],
+        "label":"arturosquella"
+      },
+      {
+        "cells": [
+          {"value":"https://scontent-fra5-1.xx.fbcdn.net/v/t51.82787-15/538256010_18366716416196885_207923047813252535_n.jpg"},
+          {"value":"30856"},
+          {"value":"64"}
+        ],
+        "label":"insulzasenador"
+      },
+      {
+        "cells": [
+          {"value":"https://scontent-fra5-1.xx.fbcdn.net/v/t51.82787-15/533529464_17905566273219115_5728853237790148235_n.jpg"},
+          {"value":"29096"},
+          {"value":"1360"}
+        ],
+        "label":"marcela.del.sol.h"
       }
-      throw new Error('No se encontró data.json ni JSON inline.');
-    }
-
-    function buildTable(headersAll, rowsAll) {
-      // Filtrar columnas por encabezado
-      const keepIdx = [];
-      const headers = [];
-      headersAll.forEach((h, i) => {
-        if (!EXCLUDE_HEADERS.has(h)) {
-          keepIdx.push(i);
-          headers.push(h || '');
-        }
-      });
-
-      // Construir tabla
-      const wrap = document.getElementById('wrap');
-      const table = document.createElement('table');
-      const thead = document.createElement('thead');
-      const trh = document.createElement('tr');
-      headers.forEach(h => {
-        const th = document.createElement('th');
-        th.textContent = h;
-        trh.appendChild(th);
-      });
-      thead.appendChild(trh);
-      table.appendChild(thead);
-
-      const tbody = document.createElement('tbody');
-      for (const row of rowsAll) {
-        const tr = document.createElement('tr');
-        keepIdx.forEach(idx => {
-          const td = document.createElement('td');
-          const cell = row[idx] || {};
-          const text = STRIP_HTML((cell.formatted_value ?? cell.value ?? '') + '');
-
-          // Render especial para "Avatar"
-          const headerName = (headersAll[idx] || '').toLowerCase();
-          if (headerName === 'avatar' && text) {
-            const img = document.createElement('img');
-            img.src = text;
-            img.alt = 'avatar';
-            img.referrerPolicy = 'no-referrer';
-            img.className = 'avatar';
-            td.appendChild(img);
-          } else {
-            td.textContent = text;
-          }
-          tr.appendChild(td);
-        });
-        tbody.appendChild(tr);
-      }
-      table.appendChild(tbody);
-
-      wrap.innerHTML = '';
-      wrap.appendChild(table);
-    }
-
-    (async () => {
-      const raw = await loadData();
-      const dataset = Array.isArray(raw) ? raw[0] : raw;
-
-      // Encabezados desde column_groups → data_columns[].name
-      const groups = dataset.column_groups || [];
-      const headersAll = groups.flatMap(g => (g.data_columns || []).map(c => c.name ?? ''));
-
-      // Filas desde rows[].cells[]
-      const rowsAll = (dataset.rows || []).map(r => r.cells || []);
-
-      buildTable(headersAll, rowsAll);
-    })().catch(err => {
-      document.getElementById('wrap').textContent = err.message || 'Error cargando datos.';
-    });
-  </script>
-</body>
-</html>
+    ],
+    "column_groups": [
+      {"data_columns":[{"name":"Avatar"}]},
+      {"data_columns":[{"name":"Alcance potencial"}]},
+      {"data_columns":[{"name":"Interacciones"}]}
+    ]
+  }
+]
