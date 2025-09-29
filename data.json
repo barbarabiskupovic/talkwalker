@@ -1,91 +1,56 @@
-[
-  {
-    "rows": [
-      {
-        "cells": [
-          {"value":"https://scontent-fra5-1.xx.fbcdn.net/v/t51.2885-15/453362917_8115910128538573_8849402259698225684_n.jpg"},
-          {"value":"1877763"},
-          {"value":"21555"}
-        ],
-        "label":"karolcariolaoliva"
-      },
-      {
-        "cells": [
-          {"value":"https://scontent-fra3-1.xx.fbcdn.net/v/t51.82787-15/552061363_18365358850158591_3660100154429629104_n.jpg"},
-          {"value":"1362230"},
-          {"value":"10667"}
-        ],
-        "label":"diego_ibanezc"
-      },
-      {
-        "cells": [
-          {"value":"https://scontent-fra5-2.xx.fbcdn.net/v/t51.82787-15/548935063_18529183504044042_4405634895920658896_n.jpg"},
-          {"value":"704574"},
-          {"value":"1522"}
-        ],
-        "label":"andreslongton"
-      },
-      {
-        "cells": [
-          {"value":"https://scontent-fra5-1.xx.fbcdn.net/v/t51.82787-15/548955373_18531975853053253_7005863213845386500_n.jpg"},
-          {"value":"549903"},
-          {"value":"5730"}
-        ],
-        "label":"camilaflores_o"
-      },
-      {
-        "cells": [
-          {"value":"https://scontent-fra3-1.xx.fbcdn.net/v/t51.2885-15/461112340_495347926595833_7225889837166690411_n.jpg"},
-          {"value":"513085"},
-          {"value":"1779"}
-        ],
-        "label":"caromarzan"
-      },
-      {
-        "cells": [
-          {"value":"https://scontent-fra5-1.xx.fbcdn.net/v/t51.82787-15/550208984_18430309198099258_7734985856474249682_n.jpg"},
-          {"value":"352127"},
-          {"value":"674"}
-        ],
-        "label":"pepahoffmann"
-      },
-      {
-        "cells": [
-          {"value":"https://scontent-fra5-2.xx.fbcdn.net/v/t51.82787-15/547842167_18287177356283433_9006523761503900279_n.jpg"},
-          {"value":"110550"},
-          {"value":"721"}
-        ],
-        "label":"jazmin_aguilar.ortiz"
-      },
-      {
-        "cells": [
-          {"value":"https://scontent-fra5-2.xx.fbcdn.net/v/t51.82787-15/535289907_18198992347311377_2661937987652278852_n.jpg"},
-          {"value":"74418"},
-          {"value":"7395"}
-        ],
-        "label":"arturosquella"
-      },
-      {
-        "cells": [
-          {"value":"https://scontent-fra5-1.xx.fbcdn.net/v/t51.82787-15/538256010_18366716416196885_207923047813252535_n.jpg"},
-          {"value":"30856"},
-          {"value":"64"}
-        ],
-        "label":"insulzasenador"
-      },
-      {
-        "cells": [
-          {"value":"https://scontent-fra5-1.xx.fbcdn.net/v/t51.82787-15/533529464_17905566273219115_5728853237790148235_n.jpg"},
-          {"value":"29096"},
-          {"value":"1360"}
-        ],
-        "label":"marcela.del.sol.h"
-      }
-    ],
-    "column_groups": [
-      {"data_columns":[{"name":"Avatar"}]},
-      {"data_columns":[{"name":"Alcance potencial"}]},
-      {"data_columns":[{"name":"Interacciones"}]}
-    ]
-  }
-]
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tabla</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <style>
+    :root { --border:#e5e7eb; }
+    html, body { height:100%; }
+    body { margin:0; font-family:system-ui, Arial, sans-serif; background:#fff; color:#222; }
+    .table-wrap { height:100%; overflow:auto; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th, td { border-bottom:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
+    th { background:#fafafa; position:sticky; top:0; z-index:1; }
+    img.avatar { width:40px; height:40px; object-fit:cover; border-radius:6px; border:1px solid var(--border); display:block; }
+    .ph { width:40px; height:40px; border:1px solid var(--border); border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:12px; background:#f3f4f6; color:#374151; font-weight:600; }
+  </style>
+</head>
+<body>
+  <div class="table-wrap" id="wrap">Cargando…</div>
+
+  <script>
+    // Columnas a excluir (nombre EXACTO según column_groups.data_columns[].name)
+    const EXCLUDE_HEADERS = new Set([
+      '',                       // columna de color (sin nombre)
+      'Autores',
+      'Influencer',
+      'Tipo de fuente',
+      'Total',
+      'Positivo',
+      'Neutral',
+      'Negativo',
+      'Alcance por mención',
+      'Engagement por mención'
+    ]);
+
+    // Limpia HTML y <br> del formatted_value
+    const STRIP_HTML = (html) => {
+      if (!html) return '';
+      const txt = String(html).replace(/<br\s*\/?>/gi, '\n');
+      const div = document.createElement('div');
+      div.innerHTML = txt;
+      return (div.textContent || div.innerText || '').trim();
+    };
+
+    // Proxy para imágenes de fbcdn/scontent (evita expiración/hotlink)
+    function proxyImage(url) {
+      if (!url) return '';
+      const u = String(url);
+      // Si es ruta local (img/....) o data: la dejamos tal cual
+      if (/^(?:\/|\.\/|img\/|data:)/i.test(u)) return u;
+      // Si es http(s) a fbcdn/scontent, usamos images.weserv.nl
+      const hostless = u.replace(/^https?:\/\//i, '');
+      if (/^(?:scontent|.*fbcdn)/i.test(hostless)) {
+        return 'https://images.weserv.nl/?url=' + encodeURIComponent(hostless);
